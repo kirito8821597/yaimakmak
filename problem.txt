@@ -1,0 +1,108 @@
+# บัคที่พบใน Codebase
+
+## 1. frontend/src/app/store/products/[id]/page.tsx - Line 4-5
+
+**ปัญหา:** สับซ้อนของ hooks จาก next/navigation
+- ใช้ `useSearchParams`, `useParams`, `useRouter` จาก `next/navigation` พร้อมกัน
+- `useSearchParams` เป็น React hook ที่อาจทำงานผิดพลาดเมื่อใช้ร่วมกับ useParams ใน App Router
+
+**สาเหตุ:** Next.js App Router มีข้อจำกัดเมื่อใช้ useSearchParams กับ useParams ใน client component เดียวกัน
+
+## 2. frontend/src/lib/axios.ts - Line 11
+
+**ปัญหา:** การเข้าถึง localStorage ใน Server-side rendering
+- `localStorage.getItem('access_token')` จะทำให้ error เมื่อทำการ render ฝั่ง server
+
+**สาเหตุ:** โค้ดนี้ทำงานบน server ในช่วง render แรก ๆ ของ Next.js ทำให้เกิด ReferenceError
+
+## 3. backend/src/storefront/storefront.service.ts - Line 14
+
+**ปัญหา:** ตัวเลขมีวงเล็บเกิน
+- `Number((4.4 + ((productId % 7) / 10)).toFixed(1))` มีวงเล็บ `)` มากเกินไป 1 อัน
+
+**สาเหตุ:** ทำให้เกิด syntax error ไม่สามารถคอมไพล์ได้ ควรแก้เป็น `Number((4.4 + ((productId % 7) / 10)).toFixed(1)`
+
+## 4. frontend/src/lib/axios.ts - Line 21-23
+
+**ปัญหา:** การเข้าถึง window.location ใน SSR
+- `window.location.href = '/login'` ทำงานไม่ได้บน server-side
+
+**สาเหตุ:** โค้ด interceptor นี้อาจทำงานบน server ทำให้เกิด ReferenceError
+
+## 5. frontend/src/store/useAuthStore.ts - Line 36
+
+**ปัญหา:** การเข้าถึง localStorage ภายใน persist middleware
+- `localStorage.removeItem('access_token')` ทำงานไม่ได้บน server
+
+**สาเหตุ:** zustand persist middleware อาจทำงานระหว่าง SSR ทำให้เกิด error
+
+## 6. frontend/src/components/CustomerNavbar.tsx - Line 18, 20
+
+**ปัญหา:** การเข้าถึง localStorage ใน useEffect ที่ทำงานบน client แต่ไม่มีการตรวจสอบสถานะ
+
+**สาเหตุ:** localStorage อาจไม่พร้อมใช้งานในบางสถานการณ์ (SSR, private mode)
+
+## 7. frontend/src/app/notifications/page.tsx - Line 13
+
+**ปัญหา:** การเข้าถึง localStorage โดยตรง
+- `localStorage.getItem("last-order-number")` ทำงานไม่ได้บน server-side
+
+**สาเหตุ:** ทำงานใน useEffect แต่ไม่มีการตรวจสอบ environment ก่อนใช้
+
+## 8. backend/src/dashboard/dashboard.service.ts - Line 22-24
+
+**ปัญหา:** เข้าถึง property ของ aggregate result ที่อาจเป็น null
+- `totalSales._sum.total_amount` อาจเกิด error ถ้า `_sum.total_amount` เป็น null
+
+**สาเหตุ:** Prisma aggregate ส่งค่า null เมื่อไม่มีข้อมูล ทำให้เกิด runtime error
+
+## 9. backend/src/sales-orders/sales-orders.service.ts - Line 87-96
+
+**ปัญหา:** Logic ตรวจสอบ inventory ใช้ transaction ภายในแต่ update อยู่ด้านนอก
+- ใน loop ที่ 87-96 ใช้ `prisma.inventory.updateMany` แทน `tx.inventory.updateMany`
+- ทำให้ inventory ถูกอัปเดตภายนอก transaction ที่ควรจะอยู่
+
+**สาเหตุ:** การอัปเดต inventory ควรอยู่ใน transaction เดียวกันกับการสร้าง order เพื่อความสอดคล้องข้อมูล
+
+## 10. backend/src/product/product.service.ts - Line 38-40
+
+**ปัญหา:** การส่งค่าคืนที่อาจเป็น null
+- บรรทัด 38-40 return ค่าจาก `this.prisma.products.findUnique` ที่อาจเป็น null
+- ทำให้ method นี้ return null แทนที่จะ throw error
+
+**สาเหตุ:** ไม่มีการตรวจสอบว่า product มีอยู่จริงก่อน return
+
+## 11. frontend/src/app/login/page.tsx - Line 47-51
+
+**ปัญหา:** ไม่ได้ส่ง refreshToken ไปยัง API แต่ backend คาดหวังใน auth.service.ts line 98
+- Frontend ไม่ได้ส่ง refresh_token มาด้วยเมื่อทำการ register
+
+**สาเหตุ:** response.data จาก API ไม่มี refresh_token ทำให้ user ไม่สามารถใช้งานระบบได้
+
+## 12. backend/src/sales-orders/dto/create-sales-order.dto.ts - Line 22
+
+**ปัญหา:** Validation ไม่แข็งแรงเพียงพอ
+- `status` field ไม่มีการตรวจสอบค่าที่อนุญาต (pending, paid, shipping, delivered)
+
+**สาเหตุ:** ผู้ใช้อาจส่งค่า status ที่ไม่ถูกต้องมาได้
+
+## 13. backend/src/product/dto/create-product.dto.ts - Line 33
+
+**ปัญหา:** ใช้ `any` type แทนการกำหนด type ที่ชัดเจน
+- `specifications?: any` ไม่มีการ validate หรือ type safety
+
+**สาเหตุ:** อาจทำให้เกิด runtime error หากข้อมูลส่งมาในรูปแบบที่ไม่ถูกต้อง
+
+## 14. backend/src/admin/admin.service.ts - Line 46-48
+
+**ปัญหา:** ตรวจสอบ order ที่ไม่มีผลจาก update operation
+- `throw new NotFoundException('Order not found')` อยู่หลัง update ที่ถ้าสำเร็จแล้วจะไม่เป็น null
+
+**สาเหตุ:** Logic ผิดที่ throw error ถ้า order ไม่เจอ แต่ update แล้วจะไม่มีกรณีที่เป็น null เพราะ update จะ throw error แทน ถ้าไม่เจอ
+
+## 15. frontend/src/app/store/products/[id]/page.tsx - Line 79
+
+**ปัญหา:** ใช้ `product.image` แทน `selectedImage`
+- `image: product.image` ควรใช้ `image: selectedImage` เพื่อให้แสดงรูปภาพที่เลือกไว้
+
+**สาเหตุ:** เมื่อผู้ใช้เลือกดูรูปภาพอื่น แต่เมื่อใส่ตะกร้าจะใช้รูปหลักแทน

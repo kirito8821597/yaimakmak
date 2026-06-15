@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id        Int      @id @default(autoincrement())
+  role_name String   @unique
+  createdAt DateTime?
+  updatedAt DateTime?
+  users     User[]
+}
+
+model User {
+  id          Int            @id @default(autoincrement())
+  username    String         @unique
+  password    String
+  role_id     Int
+  role        Role           @relation(fields: [role_id], references: [id])
+  createdAt   DateTime?
+  updatedAt   DateTime?
+  purchaseOrders PurchaseOrder[]
+  salesOrders SalesOrder[]
+}
+
+model Supplier {
+  id           Int                  @id @default(autoincrement())
+  supplier_name String
+  contact_number String?
+  email        String?              @unique
+  address      String?
+  createdAt    DateTime?
+  updatedAt    DateTime?
+  products     Product[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model Customer {
+  id           Int            @id @default(autoincrement())
+  customer_name String
+  phone        String?
+  email        String?        @unique
+  address      String?
+  createdAt    DateTime?
+  updatedAt    DateTime?
+  salesOrders  SalesOrder[]
+}
+
+model Product {
+  id            Int                 @id @default(autoincrement())
+  product_name  String
+  unit_name     String
+  price_buy     Decimal             @default(0)
+  price_sell    Decimal             @default(0)
+  supplier_id   Int
+  supplier      Supplier            @relation(fields: [supplier_id], references: [id])
+  sku           String?             @unique
+  image_url     String?
+  createdAt     DateTime?
+  updatedAt     DateTime?
+  inventory     Inventory[]
+  purchaseOrderItems PurchaseOrderItem[]
+  orderDetails  OrderDetail[]
+}
+
+model Inventory {
+  id         Int      @id @default(autoincrement())
+  product_id Int
+  product    Product  @relation(fields: [product_id], references: [id])
+  quantity   Int      @default(0)
+  location   String   @default("main")
+  createdAt  DateTime?
+  updatedAt  DateTime?
+}
+
+model PurchaseOrder {
+  id           Int                  @id @default(autoincrement())
+  po_number    String               @unique
+  supplier_id  Int
+  supplier     Supplier             @relation(fields: [supplier_id], references: [id])
+  user_id      Int
+  user         User                 @relation(fields: [user_id], references: [id])
+  order_date   DateTime
+  expected_date DateTime?
+  total_amount Decimal              @default(0)
+  status       String               @default("pending")
+  createdAt    DateTime?
+  updatedAt    DateTime?
+  items        PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id         Int      @id @default(autoincrement())
+  po_id      Int
+  po         PurchaseOrder @relation(fields: [po_id], references: [id])
+  product_id Int
+  product    Product   @relation(fields: [product_id], references: [id])
+  quantity   Int
+  unit_price Decimal
+  subtotal   Decimal
+  createdAt  DateTime?
+  updatedAt  DateTime?
+}
+
+model SalesOrder {
+  id            Int            @id @default(autoincrement())
+  order_number  String         @unique
+  order_date    DateTime
+  customer_id   Int
+  customer      Customer       @relation(fields: [customer_id], references: [id])
+  user_id       Int
+  user          User           @relation(fields: [user_id], references: [id])
+  total_amount  Decimal        @default(0)
+  status        String         @default("pending")
+  createdAt     DateTime?
+  updatedAt     DateTime?
+  orderDetails  OrderDetail[]
+}
+
+model OrderDetail {
+  id             Int        @id @default(autoincrement())
+  order_id       Int
+  order          SalesOrder @relation(fields: [order_id], references: [id])
+  product_id     Int
+  product        Product    @relation(fields: [product_id], references: [id])
+  qty            Int
+  unit_snapshot  String
+  price_snapshot Decimal
+  subtotal       Decimal
+  createdAt      DateTime?
+  updatedAt      DateTime?
+}

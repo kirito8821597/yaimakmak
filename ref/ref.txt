@@ -1,0 +1,342 @@
+Product Detail Page Structure (Shopee Style)
+
+1. Global Layout
+
+* Header
+* Search Bar
+* Navigation Menu
+* Breadcrumb
+* Main Product Section
+* Store Section
+* Product Information Tabs
+* Product Recommendations
+* Footer
+
+---
+
+2. Header Section
+   Components:
+
+* Shopee Logo
+* Search Input
+* Search Suggestions
+* Notification Icon
+* Cart Icon
+* User Profile Menu
+
+Features:
+
+* Sticky Header
+* Responsive Design
+* Search Autocomplete
+
+---
+
+3. Breadcrumb Navigation
+
+Example:
+Home
+
+>
+
+Computer & Accessories
+
+>
+
+Monitors
+
+>
+
+Gaming Monitor
+
+Purpose:
+
+* Improve Navigation
+* SEO Friendly
+
+---
+
+4. Product Gallery Section
+
+Components:
+
+* Main Product Image
+* Thumbnail Images
+* Zoom On Hover
+* Video Preview
+* 360° Product View (Optional)
+
+Features:
+
+* Image Carousel
+* Fullscreen Preview
+* Mobile Swipe Support
+
+---
+
+5. Product Information Section
+
+Components:
+
+* Product Title
+* Product Rating
+* Review Count
+* Sold Count
+* Brand Name
+
+Example:
+ACER Nitro VG250Q F3bmiipx Gaming Monitor
+
+Data:
+
+* Name
+* SKU
+* Brand
+* Category
+
+---
+
+6. Price Section
+
+Components:
+
+* Current Price
+* Original Price
+* Discount Badge
+* Promotion Label
+
+Example:
+฿4,990
+฿6,990
+-29%
+
+---
+
+7. Product Variant Selector
+
+Components:
+
+* Color Options
+* Size Options
+* Model Options
+
+Features:
+
+* Dynamic Price Change
+* Dynamic Stock Update
+
+---
+
+8. Quantity Selector
+
+Components:
+
+* Minus Button
+* Quantity Input
+* Plus Button
+
+Validation:
+
+* Min Quantity
+* Max Stock Quantity
+
+---
+
+9. Purchase Action Section
+
+Buttons:
+
+* Add To Cart
+* Buy Now
+* Wishlist
+
+Features:
+
+* Floating Purchase Bar (Mobile)
+* Loading State
+* Stock Validation
+
+---
+
+10. Shipping Information
+
+Components:
+
+* Delivery Address
+* Shipping Fee
+* Estimated Delivery Date
+* Courier Options
+
+Example:
+Kerry
+Flash
+J&T
+
+---
+
+11. Voucher & Promotion Section
+
+Components:
+
+* Shop Voucher
+* Platform Voucher
+* Free Shipping Voucher
+* Cashback Voucher
+
+Features:
+
+* Copy Voucher
+* Apply Voucher
+
+---
+
+12. Seller / Store Section
+
+Components:
+
+* Store Logo
+* Store Name
+* Chat Button
+* Follow Button
+
+Statistics:
+
+* Response Rate
+* Joined Since
+* Total Products
+* Followers
+
+---
+
+13. Product Description
+
+Components:
+
+* Product Specifications
+* Product Features
+* Warranty Information
+* Package Contents
+
+Support:
+
+* Rich Text
+* Images
+* Tables
+
+---
+
+14. Technical Specifications Table
+
+Example:
+Panel Type: IPS
+Refresh Rate: 320Hz
+Response Time: 0.5ms
+Resolution: Full HD 1920x1080
+Adaptive Sync: AMD FreeSync Premium
+
+Display:
+
+* Responsive Table
+* Mobile Collapse Mode
+
+---
+
+15. Product Reviews
+
+Components:
+
+* Rating Summary
+* Star Breakdown
+* User Reviews
+* Review Images
+* Review Videos
+
+Features:
+
+* Filter Reviews
+* Sort Reviews
+* Pagination
+
+---
+
+16. Q&A Section
+
+Components:
+
+* Ask Question
+* Seller Answers
+* Community Answers
+
+Features:
+
+* Upvote
+* Search Questions
+
+---
+
+17. Related Products
+
+Components:
+
+* Product Card Grid
+* Similar Products
+* Frequently Bought Together
+
+Card Includes:
+
+* Image
+* Title
+* Price
+* Rating
+* Sold Count
+
+---
+
+18. Recommendation Engine Section
+
+Types:
+
+* Similar Products
+* Recently Viewed
+* Trending Products
+* Flash Sale Products
+
+---
+
+19. Footer
+
+Components:
+
+* About
+* Terms
+* Privacy Policy
+* Contact
+* Social Media Links
+
+---
+
+Recommended Frontend Architecture
+
+pages/
+└── product/
+└── [slug].tsx
+
+components/
+├── Header
+├── Breadcrumb
+├── ProductGallery
+├── ProductInfo
+├── ProductPrice
+├── VariantSelector
+├── QuantitySelector
+├── PurchaseActions
+├── ShippingInfo
+├── VoucherSection
+├── StoreInfo
+├── ProductDescription
+├── SpecificationTable
+├── ReviewSection
+├── QASection
+├── RelatedProducts
+├── RecommendationSection
+└── Footer

@@ -1,0 +1,33 @@
+.env
+.env.local
+node_modules/
+secret/
+WebGameKeyPlatform/
+demo/.env
+
+# Demo-specific generated and environment artifacts
+/demo/node_modules/
+/demo/*.log
+/demo/test-results/
+/demo/reports/
+/demo/*.tmp
+/demo/*.env
+
+# Backend generated files
+/backend/dist/
+/backend/coverage/
+/backend/prisma/*.db
+/backend/prisma/*.db-journal
+
+# Frontend generated files
+/frontend/.next/
+/frontend/out/
+/frontend/coverage/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+nul
+con
+prn
+aux

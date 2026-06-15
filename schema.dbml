@@ -1,0 +1,123 @@
+Project WarehouseForYou {
+  database_type: 'SQLite'
+  Note: 'Database schema for Warehouse For You project - Retail Warehouse Management System'
+}
+
+Table Roles {
+  id integer [primary key, increment]
+  role_name string [not null, unique] /* Admin, User, etc */
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Users {
+  id integer [primary key, increment]
+  username string [not null, unique]
+  password string [not null]
+  role_id integer [not null]
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Suppliers {
+  id integer [primary key, increment]
+  supplier_name string [not null]
+  contact_number string
+  email string [unique]
+  address text
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Customers {
+  id integer [primary key, increment]
+  customer_name string [not null]
+  phone string
+  email string [unique]
+  address text
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Products {
+  id integer [primary key, increment]
+  product_name string [not null]
+  unit_name string [not null] /* ลักษณะนาม เช่น ชิ้น, กล่อง, ถัง */
+  price_buy decimal(10,2) [not null, default: 0] /* ราคาทุน */
+  price_sell decimal(10,2) [not null, default: 0] /* ราคาขาย */
+  supplier_id integer [not null]
+  sku string [unique]
+  image_url string
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Inventory {
+  id integer [primary key, increment]
+  product_id integer [not null]
+  quantity integer [not null, default: 0]
+  location string [not null, default: 'main']
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table PurchaseOrders {
+  id integer [primary key, increment]
+  po_number string [unique, not null] /* e.g., PO2026-001 */
+  supplier_id integer [not null]
+  user_id integer [not null] /* ผู้สั่งซื้อ */
+  order_date timestamp [not null]
+  expected_date timestamp
+  total_amount decimal(12,2) [not null, default: 0]
+  status string [default: 'pending'] /* pending, received, cancelled */
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table PurchaseOrderItems {
+  id integer [primary key, increment]
+  po_id integer [not null]
+  product_id integer [not null]
+  quantity integer [not null]
+  unit_price decimal(10,2) [not null]
+  subtotal decimal(12,2) [not null]
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Sales_Orders {
+  id integer [primary key, increment] /* เลขใบสั่งซื้อ/ใบส่งของที่ขายออกไป เช่น INV2026-001 */
+  order_number string [unique, not null] /* e.g., INV2026-001 */
+  order_date timestamp [not null]
+  customer_id integer [not null]
+  user_id integer [not null] /* คนขาย */
+  total_amount decimal(12,2) [not null, default: 0]
+  status string [default: 'pending'] /* pending, completed, cancelled */
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+Table Order_Details {
+  id integer [primary key, increment]
+  order_id integer [not null]
+  product_id integer [not null]
+  qty integer [not null]
+  unit_snapshot string [not null] /* ลักษณะนามขณะขาย */
+  price_snapshot decimal(10,2) [not null] /* ราคาขายต่อหน่วยขณะขาย */
+  subtotal decimal(12,2) [not null]
+  createdAt timestamp
+  updatedAt timestamp
+}
+
+// Relationships
+Ref: Roles.id > Users.role_id
+Ref: Suppliers.id > Products.supplier_id
+Ref: Suppliers.id > PurchaseOrders.supplier_id
+Ref: Users.id > PurchaseOrders.user_id
+Ref: Users.id > Sales_Orders.user_id
+Ref: Customers.id > Sales_Orders.customer_id
+Ref: Products.id > Inventory.product_id
+Ref: Products.id > PurchaseOrderItems.product_id
+Ref: PurchaseOrders.id > PurchaseOrderItems.po_id
+Ref: Sales_Orders.id > Order_Details.order_id
+Ref: Products.id > Order_Details.product_id

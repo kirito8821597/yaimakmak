@@ -1,0 +1,884 @@
+สร้าง Frontend ระบบบริหารคลังสินค้าและขายสินค้า ด้วย React + TypeScript + Tailwind CSS
+โดยใช้โค้ดต่อไปนี้ทุกไฟล์ copy วางได้เลย:
+
+==================================================
+ไฟล์ที่ 1: src/app/App.tsx
+==================================================
+import { useState } from "react";
+import { Layout } from "./components/Layout";
+import { Login } from "./components/Login";
+import { Dashboard } from "./components/Dashboard";
+import { Products } from "./components/Products";
+import { Sales } from "./components/Sales";
+
+export default function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState<string>("Admin");
+  const [currentPage, setCurrentPage] = useState("dashboard");
+
+  const handleLogin = (role: string) => {
+    setUserRole(role);
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setCurrentPage("dashboard");
+  };
+
+  if (!isLoggedIn) {
+    return <Login onLogin={handleLogin} />;
+  }
+
+  const renderPage = () => {
+    switch (currentPage) {
+      case "dashboard": return <Dashboard />;
+      case "products": return <Products />;
+      case "sales": return <Sales />;
+      case "customers":
+        return (
+          <div className="text-center py-12">
+            <h2 className="mb-2">จัดการลูกค้า</h2>
+            <p className="text-muted-foreground">หน้านี้อยู่ระหว่างการพัฒนา</p>
+          </div>
+        );
+      case "suppliers":
+        return (
+          <div className="text-center py-12">
+            <h2 className="mb-2">จัดการซัพพลายเออร์</h2>
+            <p className="text-muted-foreground">หน้านี้อยู่ระหว่างการพัฒนา</p>
+          </div>
+        );
+      case "stock-alert":
+        return (
+          <div className="text-center py-12">
+            <h2 className="mb-2">แจ้งเตือนสต็อก</h2>
+            <p className="text-muted-foreground">หน้านี้อยู่ระหว่างการพัฒนา</p>
+          </div>
+        );
+      default: return <Dashboard />;
+    }
+  };
+
+  return (
+    <Layout currentPage={currentPage} onNavigate={setCurrentPage} onLogout={handleLogout} userRole={userRole}>
+      {renderPage()}
+    </Layout>
+  );
+}
+
+
+==================================================
+ไฟล์ที่ 2: src/app/components/Login.tsx
+==================================================
+import { useState } from "react";
+import { Package } from "lucide-react";
+
+interface LoginProps {
+  onLogin: (role: string) => void;
+}
+
+export function Login({ onLogin }: LoginProps) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (username && password) {
+      const role = username.toLowerCase() === "admin" ? "Admin" : "User";
+      onLogin(role);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-8 w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 text-white rounded-lg mb-4">
+            <Package className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">ระบบบริหารคลังสินค้า</h1>
+          <p className="text-gray-500">เข้าสู่ระบบเพื่อใช้งาน</p>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="กรอกชื่อผู้ใช้"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="กรอกรหัสผ่าน"
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium mt-6"
+          >
+            เข้าสู่ระบบ
+          </button>
+        </form>
+        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+          <p className="text-sm text-gray-500 mb-2">ทดสอบระบบ:</p>
+          <p className="text-sm"><span className="font-medium">Admin:</span> <span className="font-mono text-gray-600">admin / password</span></p>
+          <p className="text-sm"><span className="font-medium">User:</span> <span className="font-mono text-gray-600">user / password</span></p>
+        </div>
+        <div className="mt-4 text-center">
+          <p className="text-xs text-gray-400">Inventory Management System © 2026</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+==================================================
+ไฟล์ที่ 3: src/app/components/Layout.tsx
+==================================================
+import { useState } from "react";
+import {
+  LayoutDashboard, Package, ShoppingCart, Users,
+  Building2, AlertTriangle, LogOut, Menu, X
+} from "lucide-react";
+
+interface LayoutProps {
+  children: React.ReactNode;
+  currentPage: string;
+  onNavigate: (page: string) => void;
+  onLogout: () => void;
+  userRole?: string;
+}
+
+export function Layout({ children, currentPage, onNavigate, onLogout, userRole = "Admin" }: LayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const menuItems = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "products", label: "สินค้า", icon: Package },
+    { id: "sales", label: "ขายสินค้า", icon: ShoppingCart },
+    { id: "customers", label: "ลูกค้า", icon: Users },
+    { id: "suppliers", label: "ซัพพลายเออร์", icon: Building2 },
+    { id: "stock-alert", label: "แจ้งเตือนสต็อก", icon: AlertTriangle },
+  ];
+
+  return (
+    <div className="flex h-screen bg-gray-50">
+      {/* Sidebar */}
+      <div className={`${sidebarOpen ? "w-64" : "w-0"} bg-white border-r border-gray-200 transition-all duration-300 overflow-hidden flex flex-col`}>
+        <div className="p-4 border-b border-gray-200">
+          <h1 className="text-lg font-bold text-blue-600">ระบบบริหารคลังสินค้า</h1>
+          <p className="text-xs text-gray-400 mt-1">{userRole} Dashboard</p>
+        </div>
+        <nav className="flex-1 p-4 space-y-1">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onNavigate(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-sm font-medium ${
+                  currentPage === item.id
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-4 border-t border-gray-200">
+          <button
+            onClick={onLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors text-sm font-medium"
+          >
+            <LogOut className="w-5 h-5" />
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Bar */}
+        <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm font-medium text-gray-900">Admin User</p>
+              <p className="text-xs text-gray-400">Role: {userRole}</p>
+            </div>
+            <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">A</div>
+          </div>
+        </div>
+        {/* Page Content */}
+        <div className="flex-1 overflow-auto p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+
+==================================================
+ไฟล์ที่ 4: src/app/components/Dashboard.tsx
+==================================================
+import { Package, ShoppingCart, Users, TrendingUp, AlertCircle } from "lucide-react";
+import {
+  BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+} from "recharts";
+
+const statsData = [
+  { label: "ยอดขายวันนี้", value: "฿45,280", change: "+12.5%", icon: ShoppingCart, color: "text-blue-600", bgColor: "bg-blue-100" },
+  { label: "สินค้าคงเหลือ", value: "1,248", change: "-3.2%", icon: Package, color: "text-purple-600", bgColor: "bg-purple-100" },
+  { label: "ลูกค้าทั้งหมด", value: "342", change: "+8.1%", icon: Users, color: "text-orange-600", bgColor: "bg-orange-100" },
+  { label: "กำไรสุทธิ", value: "฿12,450", change: "+15.3%", icon: TrendingUp, color: "text-green-600", bgColor: "bg-green-100" },
+];
+
+const salesData = [
+  { name: "จ", sales: 4000, profit: 2400 },
+  { name: "อ", sales: 3000, profit: 1398 },
+  { name: "พ", sales: 2000, profit: 9800 },
+  { name: "พฤ", sales: 2780, profit: 3908 },
+  { name: "ศ", sales: 1890, profit: 4800 },
+  { name: "ส", sales: 2390, profit: 3800 },
+  { name: "อา", sales: 3490, profit: 4300 },
+];
+
+const topProducts = [
+  { name: "เมาส์ไร้สาย Logitech", sold: 145, revenue: "฿14,500" },
+  { name: "คีย์บอร์ด Mechanical", sold: 98, revenue: "฿29,400" },
+  { name: "หูฟัง Gaming", sold: 87, revenue: "฿17,400" },
+  { name: "Monitor 24 นิ้ว", sold: 56, revenue: "฿28,000" },
+  { name: "Webcam HD", sold: 43, revenue: "฿8,600" },
+];
+
+const stockAlerts = [
+  { product: "เมาส์ไร้สาย Logitech", stock: 5, status: "critical" },
+  { product: "SSD 256GB", stock: 12, status: "warning" },
+  { product: "RAM DDR4 8GB", stock: 8, status: "warning" },
+];
+
+export function Dashboard() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
+        <p className="text-gray-500 mt-1">ภาพรวมของระบบ</p>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {statsData.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <div key={index} className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm text-gray-500">{stat.label}</p>
+                  <p className="text-2xl font-bold text-gray-900 mt-2">{stat.value}</p>
+                  <p className={`text-sm mt-1 font-medium ${stat.change.startsWith("+") ? "text-green-600" : "text-red-500"}`}>
+                    {stat.change}
+                  </p>
+                </div>
+                <div className={`${stat.bgColor} ${stat.color} p-3 rounded-lg`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-gray-200 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">ยอดขายรายวัน</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={salesData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="name" stroke="#9ca3af" />
+              <YAxis stroke="#9ca3af" />
+              <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }} />
+              <Legend />
+              <Line type="monotone" dataKey="sales" stroke="#3b82f6" strokeWidth={2} name="ยอดขาย" />
+              <Line type="monotone" dataKey="profit" stroke="#10b981" strokeWidth={2} name="กำไร" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">สินค้าขายดี Top 5</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={topProducts}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="name" stroke="#9ca3af" hide />
+              <YAxis stroke="#9ca3af" />
+              <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }} />
+              <Bar dataKey="sold" fill="#8b5cf6" name="ขายได้" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Alerts & Top Products */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-gray-200 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertCircle className="w-5 h-5 text-red-500" />
+            <h3 className="text-lg font-semibold text-gray-900">แจ้งเตือนสินค้าใกล้หมด</h3>
+          </div>
+          <div className="space-y-3">
+            {stockAlerts.map((alert, index) => (
+              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="font-medium text-gray-900">{alert.product}</p>
+                  <p className="text-sm text-gray-500 mt-1">คงเหลือ: {alert.stock} ชิ้น</p>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                  alert.status === "critical" ? "bg-red-100 text-red-600" : "bg-yellow-100 text-yellow-600"
+                }`}>
+                  {alert.status === "critical" ? "วิกฤต" : "เตือน"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">รายละเอียดสินค้าขายดี</h3>
+          <div className="space-y-3">
+            {topProducts.map((product, index) => (
+              <div key={index} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                <div className="flex items-center gap-3">
+                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">{index + 1}</span>
+                  <div>
+                    <p className="font-medium text-gray-900">{product.name}</p>
+                    <p className="text-sm text-gray-500">ขายได้: {product.sold} ชิ้น</p>
+                  </div>
+                </div>
+                <p className="font-semibold text-green-600">{product.revenue}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+==================================================
+ไฟล์ที่ 5: src/app/components/Products.tsx
+==================================================
+import { useState } from "react";
+import { Search, Plus, Edit, Trash2, AlertCircle } from "lucide-react";
+
+interface Product {
+  id: number;
+  name: string;
+  sku: string;
+  supplier: string;
+  category: string;
+  price: number;
+  cost: number;
+  stock: number;
+  minStock: number;
+  unit: string;
+}
+
+const initialProducts: Product[] = [
+  { id: 1, name: "เมาส์ไร้สาย Logitech MX Master 3", sku: "MOU-001", supplier: "Tech Supply Co.", category: "อุปกรณ์คอมพิวเตอร์", price: 2990, cost: 2200, stock: 45, minStock: 10, unit: "ชิ้น" },
+  { id: 2, name: "คีย์บอร์ด Mechanical RGB", sku: "KEY-002", supplier: "Gaming Gear Ltd.", category: "อุปกรณ์คอมพิวเตอร์", price: 3500, cost: 2800, stock: 28, minStock: 10, unit: "ชิ้น" },
+  { id: 3, name: "หูฟัง Gaming Wireless", sku: "AUD-003", supplier: "Sound Pro", category: "อุปกรณ์เสียง", price: 1990, cost: 1400, stock: 62, minStock: 15, unit: "ชิ้น" },
+  { id: 4, name: "Monitor 24\" Full HD", sku: "MON-004", supplier: "Display Tech", category: "จอมอนิเตอร์", price: 4500, cost: 3500, stock: 15, minStock: 5, unit: "เครื่อง" },
+  { id: 5, name: "Webcam HD 1080p", sku: "CAM-005", supplier: "Tech Supply Co.", category: "อุปกรณ์คอมพิวเตอร์", price: 1290, cost: 900, stock: 8, minStock: 10, unit: "ชิ้น" },
+];
+
+export function Products() {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [form, setForm] = useState({ name: "", sku: "", supplier: "", category: "", price: 0, cost: 0, stock: 0, minStock: 0, unit: "ชิ้น" });
+
+  const filteredProducts = products.filter((p) =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const openAdd = () => {
+    setForm({ name: "", sku: "", supplier: "", category: "", price: 0, cost: 0, stock: 0, minStock: 0, unit: "ชิ้น" });
+    setEditingProduct(null);
+    setShowAddModal(true);
+  };
+
+  const openEdit = (p: Product) => {
+    setForm({ name: p.name, sku: p.sku, supplier: p.supplier, category: p.category, price: p.price, cost: p.cost, stock: p.stock, minStock: p.minStock, unit: p.unit });
+    setEditingProduct(p);
+    setShowAddModal(true);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingProduct) {
+      setProducts(products.map((p) => p.id === editingProduct.id ? { ...editingProduct, ...form } : p));
+    } else {
+      setProducts([...products, { ...form, id: Date.now() }]);
+    }
+    setShowAddModal(false);
+  };
+
+  const handleDelete = (id: number, name: string) => {
+    if (confirm(`ต้องการลบ "${name}" ใช่หรือไม่?`)) {
+      setProducts(products.filter((p) => p.id !== id));
+    }
+  };
+
+  const profitPct = (price: number, cost: number) => ((price - cost) / cost * 100).toFixed(1);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">จัดการสินค้า</h2>
+          <p className="text-gray-500 mt-1">รายการสินค้าทั้งหมด {products.length} รายการ</p>
+        </div>
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+          <Plus className="w-4 h-4" />
+          เพิ่มสินค้าใหม่
+        </button>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-lg p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <input
+            type="text"
+            placeholder="ค้นหาสินค้า, SKU, หรือซัพพลายเออร์..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">SKU</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">ชื่อสินค้า</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">ซัพพลายเออร์</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">หมวดหมู่</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">ราคาทุน</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">ราคาขาย</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">กำไร %</th>
+                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">คงเหลือ</th>
+                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">สถานะ</th>
+                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredProducts.map((product) => {
+                const isLow = product.stock <= product.minStock;
+                return (
+                  <tr key={product.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3 font-mono text-xs text-gray-600">{product.sku}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900">{product.name}</td>
+                    <td className="px-4 py-3 text-gray-500">{product.supplier}</td>
+                    <td className="px-4 py-3 text-gray-500">{product.category}</td>
+                    <td className="px-4 py-3 text-right text-gray-700">฿{product.cost.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium text-gray-900">฿{product.price.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium text-green-600">{profitPct(product.price, product.cost)}%</td>
+                    <td className={`px-4 py-3 text-center font-medium ${isLow ? "text-red-600" : "text-gray-900"}`}>
+                      {product.stock} {product.unit}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      {isLow ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-600 rounded-full text-xs font-medium">
+                          <AlertCircle className="w-3 h-3" /> ใกล้หมด
+                        </span>
+                      ) : (
+                        <span className="inline-flex px-2 py-1 bg-green-100 text-green-600 rounded-full text-xs font-medium">พร้อมขาย</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-center gap-1">
+                        <button onClick={() => openEdit(product)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+                          <Edit className="w-4 h-4 text-gray-500" />
+                        </button>
+                        <button onClick={() => handleDelete(product.id, product.name)} className="p-1.5 hover:bg-red-50 rounded-lg transition-colors">
+                          <Trash2 className="w-4 h-4 text-red-500" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
+            <h3 className="text-lg font-bold text-gray-900 mb-6">{editingProduct ? "แก้ไขสินค้า" : "เพิ่มสินค้าใหม่"}</h3>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ชื่อสินค้า</label>
+                  <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">SKU</label>
+                  <input type="text" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ซัพพลายเออร์</label>
+                  <input type="text" value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">หมวดหมู่</label>
+                  <input type="text" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ราคาทุน (฿)</label>
+                  <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: +e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ราคาขาย (฿)</label>
+                  <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: +e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">จำนวนคงเหลือ</label>
+                  <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: +e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">สต็อกขั้นต่ำ</label>
+                  <input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: +e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">หน่วยนับ</label>
+                  <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option>ชิ้น</option>
+                    <option>เครื่อง</option>
+                    <option>กล่อง</option>
+                    <option>แพ็ค</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button type="button" onClick={() => setShowAddModal(false)} className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">ยกเลิก</button>
+                <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">บันทึก</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+==================================================
+ไฟล์ที่ 6: src/app/components/Sales.tsx
+==================================================
+import { useState } from "react";
+import { Plus, ShoppingCart, Trash2, Calculator } from "lucide-react";
+
+interface CartItem {
+  productId: number;
+  name: string;
+  price: number;
+  cost: number;
+  quantity: number;
+  unit: string;
+}
+
+interface SaleOrder {
+  id: number;
+  orderNo: string;
+  customer: string;
+  date: string;
+  total: number;
+  profit: number;
+  status: string;
+  items: number;
+}
+
+const availableProducts = [
+  { id: 1, name: "เมาส์ไร้สาย Logitech MX Master 3", price: 2990, cost: 2200, stock: 45, unit: "ชิ้น" },
+  { id: 2, name: "คีย์บอร์ด Mechanical RGB", price: 3500, cost: 2800, stock: 28, unit: "ชิ้น" },
+  { id: 3, name: "หูฟัง Gaming Wireless", price: 1990, cost: 1400, stock: 62, unit: "ชิ้น" },
+  { id: 4, name: "Monitor 24\" Full HD", price: 4500, cost: 3500, stock: 15, unit: "เครื่อง" },
+  { id: 5, name: "Webcam HD 1080p", price: 1290, cost: 900, stock: 8, unit: "ชิ้น" },
+];
+
+const initialSales: SaleOrder[] = [
+  { id: 1, orderNo: "SO-2026-001", customer: "บริษัท ABC จำกัด", date: "2026-05-28 10:30", total: 15890, profit: 4250, status: "สำเร็จ", items: 5 },
+  { id: 2, orderNo: "SO-2026-002", customer: "คุณสมชาย ใจดี", date: "2026-05-28 11:15", total: 8980, profit: 2100, status: "สำเร็จ", items: 3 },
+  { id: 3, orderNo: "SO-2026-003", customer: "ร้าน IT Shop", date: "2026-05-28 14:20", total: 25400, profit: 6800, status: "สำเร็จ", items: 8 },
+];
+
+export function Sales() {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState("");
+  const [showProductSelect, setShowProductSelect] = useState(false);
+  const [sales, setSales] = useState<SaleOrder[]>(initialSales);
+
+  const addToCart = (product: typeof availableProducts[0]) => {
+    const existing = cart.find((i) => i.productId === product.id);
+    if (existing) {
+      setCart(cart.map((i) => i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i));
+    } else {
+      setCart([...cart, { productId: product.id, name: product.name, price: product.price, cost: product.cost, quantity: 1, unit: product.unit }]);
+    }
+    setShowProductSelect(false);
+  };
+
+  const updateQty = (id: number, qty: number) => {
+    if (qty <= 0) setCart(cart.filter((i) => i.productId !== id));
+    else setCart(cart.map((i) => i.productId === id ? { ...i, quantity: qty } : i));
+  };
+
+  const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const profit = cart.reduce((s, i) => s + (i.price - i.cost) * i.quantity, 0);
+
+  const handleCheckout = () => {
+    if (!cart.length) return alert("กรุณาเพิ่มสินค้าในตะกร้า");
+    if (!selectedCustomer) return alert("กรุณาเลือกลูกค้า");
+    const newOrder: SaleOrder = {
+      id: Date.now(),
+      orderNo: `SO-2026-${String(sales.length + 1).padStart(3, "0")}`,
+      customer: selectedCustomer,
+      date: new Date().toLocaleString("th-TH"),
+      total,
+      profit,
+      status: "สำเร็จ",
+      items: cart.length,
+    };
+    setSales([newOrder, ...sales]);
+    alert(`ทำการขายสำเร็จ!\nออเดอร์: ${newOrder.orderNo}\nยอดรวม: ฿${total.toLocaleString()}\nกำไร: ฿${profit.toLocaleString()}`);
+    setCart([]);
+    setSelectedCustomer("");
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">ขายสินค้า</h2>
+        <p className="text-gray-500 mt-1">สร้างออเดอร์ขายสินค้า</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left: Cart */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="bg-white border border-gray-200 rounded-lg p-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">เลือกลูกค้า</label>
+            <select value={selectedCustomer} onChange={(e) => setSelectedCustomer(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">-- เลือกลูกค้า --</option>
+              <option>บริษัท ABC จำกัด</option>
+              <option>คุณสมชาย ใจดี</option>
+              <option>ร้าน IT Shop</option>
+              <option>บริษัท XYZ Co.</option>
+            </select>
+          </div>
+
+          <div className="bg-white border border-gray-200 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-gray-900">รายการสินค้า</h3>
+              <button onClick={() => setShowProductSelect(true)} className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                <Plus className="w-4 h-4" /> เพิ่มสินค้า
+              </button>
+            </div>
+
+            {cart.length === 0 ? (
+              <div className="text-center py-12 text-gray-400">
+                <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-40" />
+                <p className="text-sm">ยังไม่มีสินค้าในตะกร้า</p>
+                <p className="text-xs mt-1">คลิกปุ่ม "เพิ่มสินค้า" เพื่อเริ่มต้น</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {cart.map((item) => (
+                  <div key={item.productId} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                    <div className="flex-1">
+                      <p className="font-medium text-gray-900 text-sm">{item.name}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">฿{item.price.toLocaleString()} / {item.unit}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => updateQty(item.productId, item.quantity - 1)} className="w-7 h-7 flex items-center justify-center bg-gray-200 hover:bg-gray-300 rounded text-sm font-bold">-</button>
+                      <input type="number" value={item.quantity} onChange={(e) => updateQty(item.productId, +e.target.value || 0)} className="w-14 text-center px-1 py-1 border border-gray-300 rounded text-sm" />
+                      <button onClick={() => updateQty(item.productId, item.quantity + 1)} className="w-7 h-7 flex items-center justify-center bg-gray-200 hover:bg-gray-300 rounded text-sm font-bold">+</button>
+                    </div>
+                    <p className="w-24 text-right font-semibold text-gray-900 text-sm">฿{(item.price * item.quantity).toLocaleString()}</p>
+                    <button onClick={() => setCart(cart.filter((i) => i.productId !== item.productId))} className="p-1.5 hover:bg-red-50 rounded transition-colors">
+                      <Trash2 className="w-4 h-4 text-red-500" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Summary */}
+        <div>
+          <div className="bg-white border border-gray-200 rounded-lg p-6 sticky top-6">
+            <div className="flex items-center gap-2 mb-5">
+              <Calculator className="w-5 h-5 text-blue-600" />
+              <h3 className="font-semibold text-gray-900">สรุปการขาย</h3>
+            </div>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between text-gray-500">
+                <span>จำนวนรายการ:</span>
+                <span>{cart.length} รายการ</span>
+              </div>
+              <div className="flex justify-between text-gray-500">
+                <span>จำนวนสินค้า:</span>
+                <span>{cart.reduce((s, i) => s + i.quantity, 0)} ชิ้น</span>
+              </div>
+              <div className="flex justify-between text-green-600 font-medium">
+                <span>กำไรประมาณ:</span>
+                <span>฿{profit.toLocaleString()}</span>
+              </div>
+              <div className="border-t border-gray-200 pt-3">
+                <div className="flex justify-between items-center mb-5">
+                  <span className="text-gray-700 font-medium">ยอดรวมทั้งสิ้น:</span>
+                  <span className="text-xl font-bold text-blue-600">฿{total.toLocaleString()}</span>
+                </div>
+                <button onClick={handleCheckout} className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm">
+                  ยืนยันการขาย
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Sales Table */}
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <h3 className="font-semibold text-gray-900">ประวัติการขายล่าสุด</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">เลขที่ออเดอร์</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">ลูกค้า</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">วันที่</th>
+                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">รายการ</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">ยอดรวม</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">กำไร</th>
+                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {sales.map((sale) => (
+                <tr key={sale.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-4 py-3 font-mono text-xs text-gray-600">{sale.orderNo}</td>
+                  <td className="px-4 py-3 font-medium text-gray-900">{sale.customer}</td>
+                  <td className="px-4 py-3 text-gray-500 text-xs">{sale.date}</td>
+                  <td className="px-4 py-3 text-center text-gray-700">{sale.items}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-gray-900">฿{sale.total.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-green-600">฿{sale.profit.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-center">
+                    <span className="inline-flex px-2 py-1 bg-green-100 text-green-600 rounded-full text-xs font-medium">{sale.status}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Product Select Modal */}
+      {showProductSelect && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full shadow-xl">
+            <h3 className="font-bold text-gray-900 mb-4">เลือกสินค้า</h3>
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {availableProducts.map((product) => (
+                <button key={product.id} onClick={() => addToCart(product)} className="w-full flex items-center justify-between p-3 hover:bg-blue-50 border border-gray-100 rounded-lg transition-colors text-left">
+                  <div>
+                    <p className="font-medium text-gray-900 text-sm">{product.name}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">คงเหลือ: {product.stock} {product.unit}</p>
+                  </div>
+                  <p className="font-bold text-blue-600 text-sm">฿{product.price.toLocaleString()}</p>
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setShowProductSelect(false)} className="w-full mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">ปิด</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+==================================================
+วิธี Setup และรัน
+==================================================
+
+1. สร้างโปรเจกต์ใหม่:
+   npm create vite@latest inventory-frontend -- --template react-ts
+   cd inventory-frontend
+
+2. ติดตั้ง dependencies:
+   npm install
+   npm install lucide-react recharts
+   npm install -D tailwindcss postcss autoprefixer
+   npx tailwindcss init -p
+
+3. แก้ไข tailwind.config.js:
+   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"]
+
+4. เพิ่มใน src/index.css:
+   @tailwind base;
+   @tailwind components;
+   @tailwind utilities;
+
+5. วางไฟล์ทั้งหมดตามโครงสร้าง src/app/
+
+6. รันระบบ:
+   npm run dev
+
+==================================================
+ข้อมูล Login ทดสอบ
+==================================================
+Admin: username = admin, password = (อะไรก็ได้)
+User:  username = (อื่นๆ), password = (อะไรก็ได้)
+
+==================================================
+หมายเหตุ Backend
+==================================================
+ระบบนี้เป็น Frontend-only (Mock Data)
+ถ้าต้องการเชื่อมต่อ Backend จริง ให้เพิ่ม axios และเปลี่ยน
+state/mock data เป็น API calls ไปยัง:
+  POST   /api/auth/login
+  GET    /api/products
+  POST   /api/products
+  PUT    /api/products/:id
+  DELETE /api/products/:id
+  GET    /api/sales
+  POST   /api/sales
+  GET    /api/dashboard/stats
